@@ -39,7 +39,7 @@ const camera = new CameraHands($('video'));
 /** @type {Synth | null} */ let synth = null;
 /** @type {Map<string, Hand>} */ const hands = new Map();
 
-const perform = (/** @type {Note} */ note) => { synth?.play(note); painter.show(note); };
+const perform = (/** @type {Note} */ note) => { synth?.play(note); if (!document.hidden) painter.show(note); };
 const score = new Score(clock, perform, remember);
 const player = new SongPlayer(clock, perform);
 score.aspect = painter.resize();
@@ -184,14 +184,21 @@ addEventListener('keydown', (e) => {
   if (e.key === 'Escape' && intro.open) hideCard();
   if ((e.ctrlKey || e.metaKey) && e.key === 'z') { e.preventDefault(); score.undo(); }
 });
-document.addEventListener('visibilitychange', () => (document.hidden && $('track').paused ? synth?.suspend() : synth?.resume()));
+// Music goes on in another tab. With nothing to hear, the sound engine rests.
+document.addEventListener('visibilitychange', () => {
+  const silent = !player.playing && !score.strokes.length && $('track').paused;
+  if (document.hidden && silent) synth?.suspend(); else synth?.resume();
+  if (document.hidden) for (const id of [...hands.keys()]) loseHand(id, now()); // a line half drawn ends here
+});
 new ResizeObserver(() => { score.aspect = painter.resize(); }).observe(stage);
 listenToPointer($('ink'), moveHand, loseHand);
 
-setInterval(() => {
-  if (document.hidden) return;
+function playDue() {
   for (const { step, when } of score.tick(now(), LOOKAHEAD)) player.playStep(step, when);
-}, 25);
+}
+const ticker = new Worker(new URL('./ticker.js', import.meta.url), { type: 'module' });
+ticker.addEventListener('message', playDue);
+ticker.addEventListener('error', () => setInterval(playDue, 25), { once: true });
 
 requestAnimationFrame(function frame() {
   const seen = camera.read(now(), score.aspect);

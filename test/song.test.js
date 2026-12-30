@@ -97,3 +97,18 @@ test('the player sings every syllable once per round, and a flick repeats one wo
   assert.equal(notes.length, 2);
   assert.equal(player.view(60), undefined);
 });
+
+test('late ticks skip what was missed, without a burst, and keep the beat', () => {
+  const clock = new Clock(0, 120), heard = [];
+  let t = 0;
+  for (const pause of [0.025, 0.025, 1, 0.025, 5, 0.025, 0.4]) {
+    t += pause;
+    const steps = clock.due(t, 0.12);
+    assert.ok(steps.length <= 2, `${steps.length} steps at once`);
+    for (const { step, when } of steps) {
+      assert.ok(when > t - 0.031 && Math.abs(when - step * 0.125) < 1e-9);
+      heard.push(step);
+    }
+  }
+  assert.deepEqual(heard, [...new Set(heard)].sort((a, b) => a - b));
+});
