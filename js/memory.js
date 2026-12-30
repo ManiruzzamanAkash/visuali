@@ -8,7 +8,7 @@ import { readMix } from './styles.js';
 
 const KEY = 'visuali-1', MIXES = 'visuali-mixes-1';
 
-/** @typedef {{strokes: Omit<Stroke, 'kicks'>[], mood: string, tempo: number, view: string, lyrics: string}} Saved */
+/** @typedef {{strokes: Omit<Stroke, 'kicks'>[], mood: string, tempo: number, view: string, lyrics: string, cardHidden: boolean}} Saved */
 
 /** A mix someone liked, with everything needed to hear it again. @typedef {{text: string, mix: Mix, mood: MoodName, tempo: number}} Kept */
 /** @typedef {{mix: Mix, kept: Kept[]}} Mixes */

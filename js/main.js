@@ -47,11 +47,13 @@ score.strokes = saved.strokes?.length
   ? saved.strokes.map((s) => ({ ...s, kicks: [] })) : shared ? [] : demoStrokes(score.aspect);
 
 /** @type {ReturnType<typeof setUpLyrics> | undefined} */ let lyrics;
+let cardHidden = saved.cardHidden === true;
+const privacy = status.textContent;
 
 function remember() {
   if (shared) return;
   const strokes = score.strokes.filter((s) => !s.demo).map(({ kicks, ...stroke }) => stroke);
-  save({ strokes, mood: mood.value, tempo: Number(tempo.value), view: view.value, lyrics: $('lyrics').value });
+  save({ strokes, mood: mood.value, tempo: Number(tempo.value), view: view.value, lyrics: $('lyrics').value, cardHidden });
   lyrics?.changed();
   $('undo').disabled = $('clear').disabled = !score.strokes.length;
 }
@@ -133,7 +135,7 @@ $('hands').addEventListener('click', async () => {
     $('seen').textContent = SEEN[0];
     $('seen').hidden = false;
     $('stop').hidden = $('camera').hidden = false;
-    status.textContent = '';
+    status.textContent = privacy;
     intro.close();
   } catch (error) {
     console.error(error);
@@ -142,8 +144,27 @@ $('hands').addEventListener('click', async () => {
   $('hands').disabled = false;
 });
 
+// Drawing needs no choice first: the first press starts the sound and clears the card away.
+$('ink').addEventListener('pointerdown', () => { startSound(); intro.close(); });
 $('mouse').addEventListener('click', () => { startSound(); intro.close(); });
-$('help').addEventListener('click', () => { $('words').close(); intro.show(); });
+$('help').addEventListener('click', () => {
+  if (intro.open) return hideCard();
+  $('words').close();
+  $('guide').open = true;
+  intro.show();
+  $('help').setAttribute('aria-expanded', 'true');
+  cardHidden = false;
+  remember();
+});
+intro.addEventListener('close', () => $('help').setAttribute('aria-expanded', 'false'));
+
+/** Put away by choice, so it stays away on the next visit. */
+function hideCard() {
+  intro.close();
+  cardHidden = true;
+  remember();
+  $('help').focus();
+}
 $('stop').addEventListener('click', () => {
   camera.stop();
   stage.classList.remove('live');
@@ -160,6 +181,7 @@ $('mute').addEventListener('click', () => {
 });
 for (const control of [mood, tempo, view]) control.addEventListener('input', applySettings);
 addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && intro.open) hideCard();
   if ((e.ctrlKey || e.metaKey) && e.key === 'z') { e.preventDefault(); score.undo(); }
 });
 document.addEventListener('visibilitychange', () => (document.hidden && $('track').paused ? synth?.suspend() : synth?.resume()));
@@ -204,7 +226,9 @@ $('own').addEventListener('click', () => { history.replaceState(null, '', locati
 addEventListener('hashchange', () => location.reload());
 
 applySettings();
-if (!shared && hasSong(location.hash)) status.textContent = 'This song link is damaged or incomplete. Ask for it again.';
+const isBroken = !shared && hasSong(location.hash);
+if (cardHidden && !isBroken) intro.close();
+if (isBroken) status.textContent = 'This song link is damaged or incomplete. Ask for it again.';
 if (!shared && !(await canTrackHands())) {
   $('hands').disabled = true;
   status.textContent = 'Hand tracking is not available on this link. You can still draw with a mouse or finger.';
