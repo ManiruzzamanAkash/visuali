@@ -53,7 +53,7 @@ const privacy = status.textContent;
 function remember() {
   if (shared) return;
   const strokes = score.strokes.filter((s) => !s.demo).map(({ kicks, ...stroke }) => stroke);
-  save({ strokes, mood: mood.value, tempo: Number(tempo.value), view: view.value, lyrics: $('lyrics').value, cardHidden });
+  save({ strokes, mood: mood.value, tempo: Number(tempo.value), view: view.value, lyrics: lyrics?.draft() ?? $('lyrics').value, cardHidden });
   lyrics?.changed();
   $('undo').disabled = $('clear').disabled = !score.strokes.length;
 }

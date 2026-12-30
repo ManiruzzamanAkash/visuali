@@ -63,6 +63,8 @@ dialog :focus-visible{outline-color:#b3304a}
 .chips legend{padding:0;margin-bottom:6px;font-weight:600}
 .chips button,.chip span,#kept button{min-height:44px;padding:0 14px;border-radius:99px;background:#f0dccb;font-weight:600;font-size:15px}
 .chips strong{min-width:4em}
+#mine{background:#f0dccb;color:inherit}
+#songs{margin-bottom:14px}
 .chip{position:relative;display:block;cursor:pointer}
 .chip input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
 .chip span{display:flex;align-items:center}
@@ -138,9 +140,14 @@ dl{margin:0}dt{font-weight:600}dd{margin:0 0 6px}
   </dialog>
   <dialog id="words" aria-labelledby="wordsTitle">
     <h2 id="wordsTitle">Turn lyrics into music</h2>
-    <label for="lyrics">Type or paste lyrics, in English, Bangla or both</label>
+    <label for="lyrics">Type or paste lyrics, in English, Bangla, Hindi or a mix</label>
     <textarea id="lyrics" rows="4" maxlength="2000" dir="auto"></textarea>
     <p id="fit" role="status"></p>
+    <button id="mine" hidden>Back to my own words</button>
+    <details id="songs">
+      <summary>Try a famous song</summary>
+      <p class="note">Tap one to hear it, then try other styles. The words are the real ones. The tune is new, made by Visuali.</p>
+    </details>
     <fieldset id="style" class="chips"><legend>Style</legend></fieldset>
     <fieldset id="lead" class="chips"><legend>Who plays the melody</legend></fieldset>
     <div class="chips">

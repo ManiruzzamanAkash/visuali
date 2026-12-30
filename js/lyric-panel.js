@@ -12,6 +12,7 @@ import { clamp } from './music.js';
 import { arrange, fileName, render } from './recording.js';
 import { linkTo } from './share.js';
 import { compose, feelingOf } from './song.js';
+import { isFamous, SONGBOOK } from './songbook.js';
 import { LEADS, STYLES } from './styles.js';
 
 /**
@@ -34,7 +35,30 @@ export function setUpLyrics({ $, player, startSound, remember, now, settings, ch
   let ownFile = false, saving = false;
   let making = false;
 
+  /** The visitor's own words, kept while a famous song is in the box. */ let mine = '';
+
   const read = () => toLines(text.value);
+
+  /** @param {string} words */
+  function put(words) {
+    if (!isFamous(text.value)) mine = text.value;
+    text.value = words;
+    refresh();
+  }
+
+  for (const [language, songs] of Object.entries(SONGBOOK)) {
+    const group = document.createElement('div'), name = document.createElement('strong');
+    group.className = 'chips';
+    name.textContent = language;
+    group.append(name, ...songs.map(({ title, by, words }) => {
+      const button = document.createElement('button');
+      button.textContent = title;
+      button.title = by;
+      button.addEventListener('click', () => { put(words); remember(); playAsMusic(); });
+      return button;
+    }));
+    $('songs').append(group);
+  }
 
   function refresh() {
     $('sing').hidden = !isLocal();
@@ -42,6 +66,7 @@ export function setUpLyrics({ $, player, startSound, remember, now, settings, ch
     $('fit').textContent = !lines.length ? '' : cut ? `Only the first ${MAX_LINES} lines fit. The rest is left out.`
       : `${lines.length} ${lines.length === 1 ? 'line' : 'lines'}. The same words and tune number always give the same melody.`;
     $('play').disabled = !lines.length;
+    $('mine').hidden = !mine.trim() || !isFamous(text.value);
     $('sing').disabled = !lines.length || !singer?.ready || making;
     const seconds = sungSeconds(lines.length);
     if (!singer) $('price').textContent = 'A real sung vocal only works in the copy of Visuali on your own computer, started with npm start.';
@@ -54,6 +79,7 @@ export function setUpLyrics({ $, player, startSound, remember, now, settings, ch
 
   async function open() {
     $('intro').close();
+    $('songs').open = !text.value.trim() || isFamous(text.value);
     panel.show();
     refresh();
     singer = isLocal() && await fetch('/api/sing/status').then((r) => (r.ok ? r.json() : null)).catch(() => null) || null;
@@ -162,8 +188,7 @@ export function setUpLyrics({ $, player, startSound, remember, now, settings, ch
     replay(kept) {
       mixes.set(kept.mix);
       tempoIsMine = kept.tempo !== tempoFor(kept.text, kept.mix);
-      text.value = kept.text;
-      refresh();
+      put(kept.text);
       perform(kept);
     },
     download,
@@ -250,6 +275,7 @@ export function setUpLyrics({ $, player, startSound, remember, now, settings, ch
   $('fromIntro').addEventListener('click', open);
   $('closeWords').addEventListener('click', () => panel.close());
   $('surprise').addEventListener('click', () => { text.value = surprise(); refresh(); remember(); });
+  $('mine').addEventListener('click', () => { text.value = mine; refresh(); remember(); });
   $('play').addEventListener('click', playAsMusic);
   $('stopSong').addEventListener('click', stop);
   $('sing').addEventListener('click', sing);
@@ -278,6 +304,8 @@ export function setUpLyrics({ $, player, startSound, remember, now, settings, ch
 
   return {
     changed, perform, stop,
+    /** What to remember: never a famous song in place of the visitor's own words. */
+    draft: () => (isFamous(text.value) ? mine : text.value),
     moodChanged() {
       if (player.playing) player.replace(compose(performing, settings().mood, mixes.mix.tune));
     },

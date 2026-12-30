@@ -4,6 +4,7 @@ import { Clock } from '../js/clock.js';
 import { lineText, MAX_LINES, sungSeconds, surprise, syllables, toLines, vowelOf } from '../js/lyrics.js';
 import { MOODS } from '../js/music.js';
 import { compose, feelingOf, SongPlayer } from '../js/song.js';
+import { isFamous, SONGBOOK } from '../js/songbook.js';
 
 const split = (word) => syllables(word).join('|');
 
@@ -16,6 +17,23 @@ test('Bangla syllables keep conjuncts whole and close on final consonants', () =
   const cases = { আমার: 'আ|মার', আকাশ: 'আ|কাশ', বৃষ্টি: 'বৃ|ষ্টি', ভালোবাসা: 'ভা|লো|বা|সা', গান: 'গান', মন: 'মন', চাঁদের: 'চাঁ|দের', ভাই: 'ভাই', সন্ধ্যা: 'স|ন্ধ্যা', 'রাত।': 'রাত।' };
   for (const [word, want] of Object.entries(cases)) assert.equal(split(word), want);
   assert.deepEqual(['গান', 'তু', 'মন', 'moon', 'star', 'see'].map(vowelOf), ['a', 'u', 'o', 'u', 'a', 'i']);
+});
+
+test('Hindi syllables close on final consonants', () => {
+  const cases = { माखन: 'मा|खन', रतन: 'र|तन', राम: 'राम', नैना: 'नै|ना', मस्त: 'मस्त', पायो: 'पा|यो', प्रभु: 'प्र|भु', चाँद: 'चाँद' };
+  for (const [word, want] of Object.entries(cases)) assert.equal(split(word), want);
+  assert.deepEqual(['राम', 'की', 'तू', 'मे', 'को'].map(vowelOf), ['a', 'i', 'u', 'e', 'o']);
+});
+
+test('every famous song fits whole, keeps its line breaks and is known again', () => {
+  const songs = Object.values(SONGBOOK).flat();
+  assert.equal(new Set(songs.map((song) => song.words)).size, 12);
+  for (const { title, words } of songs) {
+    const { lines, cut } = toLines(words);
+    assert.ok(!cut && isFamous(words), title);
+    assert.equal(lines.length, words.split('\n').length, title);
+  }
+  assert.ok(!isFamous('') && !isFamous('my own words'));
 });
 
 test('any text is safe, and nothing is lost inside a word', () => {

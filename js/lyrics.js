@@ -1,4 +1,4 @@
-/** Text to lines, words and syllables, in English, Bangla or a mix. Pure, and shared with the server. */
+/** Text to lines, words and syllables, in English, Bangla, Hindi or a mix. Pure, and shared with the server. */
 /** @import {Vowel} from './types.js' */
 
 export const MAX_LINES = 16;
@@ -30,12 +30,12 @@ function latinSyllables(word) {
   return cuts.map((cut, i) => word.slice(cut, cuts[i + 1]));
 }
 
-const BANGLA_SIGN = /[\u09be-\u09cc\u09d7]/; // a written vowel sign
-const BANGLA_VOWEL = /^[\u0985-\u0994]/; // a vowel standing on its own
-const HASANTA = /\u09cd[\u200c\u200d]?$/;
+const VOWEL_SIGN = /[\u09be-\u09cc\u09d7\u093e-\u094c]/; // a written vowel sign, Bangla or Hindi
+const OWN_VOWEL = /^[\u0985-\u0994\u0904-\u0914]/; // a vowel standing on its own
+const HASANTA = /[\u09cd\u094d][\u200c\u200d]?$/; // joins a consonant to the next
 
 /** A consonant with no vowel sign closes the syllable before it when it ends the word or a voiced one follows. @param {string} word */
-function banglaSyllables(word) {
+function indicSyllables(word) {
   /** @type {string[]} */ const units = [];
   for (const { segment } of graphemes.segment(word)) {
     const last = units.length - 1;
@@ -43,7 +43,7 @@ function banglaSyllables(word) {
     if (last >= 0 && (HASANTA.test(units[last]) || !/\p{L}/u.test(segment) || !/\p{L}/u.test(units[last]))) units[last] += segment;
     else units.push(segment);
   }
-  const voiced = (/** @type {string | undefined} */ unit) => !!unit && (BANGLA_SIGN.test(unit) || BANGLA_VOWEL.test(unit));
+  const voiced = (/** @type {string | undefined} */ unit) => !!unit && (VOWEL_SIGN.test(unit) || OWN_VOWEL.test(unit));
   /** @type {string[]} */ const out = [];
   let closed = false;
   units.forEach((unit, i) => {
@@ -65,7 +65,7 @@ function otherSyllables(word) {
 
 /** The pieces always join back to the word. @param {string} word @returns {string[]} */
 export function syllables(word) {
-  const split = /\p{Script=Bengali}/u.test(word) ? banglaSyllables
+  const split = /[\p{Script=Bengali}\p{Script=Devanagari}]/u.test(word) ? indicSyllables
     : /\p{Script=Latin}/u.test(word) || !/\p{L}/u.test(word) ? latinSyllables : otherSyllables;
   return split(word).flatMap((piece) => {
     const letters = [...piece];
@@ -79,6 +79,7 @@ export function syllables(word) {
 const VOWELS = [
   [/[\u09be\u0986]/, 'a'], [/[\u09bf\u09c0\u09c3\u0987\u0988\u098b]/, 'i'], [/[\u09c1\u09c2\u0989\u098a]/, 'u'],
   [/[\u09c7\u098f]/, 'e'], [/\p{Script=Bengali}/u, 'o'], // the unwritten Bangla vowel is close to "o"
+  [/[\u093f\u0940\u0943\u0907\u0908\u090b]/, 'i'], [/[\u0941\u0942\u0909\u090a]/, 'u'], [/[\u0947\u0948\u090f\u0910]/, 'e'], [/[\u094b\u094c\u0913\u0914]/, 'o'],
   [/oo|ew|ue/i, 'u'], [/ee|ea|ie|[iyì-ï]/i, 'i'], [/ou|ow|[aà-æ]/i, 'a'], [/[oò-ö]/i, 'o'], [/[eè-ë]/i, 'e'],
 ];
 

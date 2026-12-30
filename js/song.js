@@ -26,10 +26,10 @@ const CURVE = 8; // curve points between two syllables
 
 /** @type {{words: RegExp, mood: MoodName, tempo: number}[]} */
 const FEELINGS = [
-  { words: /\b(?:sad|cry|tears?|alone|lonely|night|dark|rain|cold|goodbye|lost)\b|রাত|বৃষ্টি|কান্না|একা|দুঃখ|অন্ধকার|সন্ধ্যা/giu, mood: 'midnight', tempo: 78 },
-  { words: /\b(?:fire|sand|desert|sun|burn|gold|heat|storm|thunder)\b|আগুন|মরু|রোদ|ঝড়|সূর্য/giu, mood: 'desert', tempo: 98 },
-  { words: /\b(?:dream|sky|cloud|float|star|stars|moon|sea|fly|drift)\b|আকাশ|মেঘ|তারা|চাঁদ|স্বপ্ন|নদী/giu, mood: 'floating', tempo: 86 },
-  { words: /\b(?:happy|dance|dancing|love|smile|laugh|play|sing|joy)\b|ভালো|হাসি|নাচ|গান|আনন্দ|সুর/giu, mood: 'dreamy', tempo: 104 },
+  { words: /\b(?:sad|cry|tears?|alone|lonely|night|dark|rain|cold|goodbye|lost)\b|রাত|বৃষ্টি|কান্না|একা|দুঃখ|অন্ধকার|সন্ধ্যা|रात|बारिश|आँसू|अकेल/giu, mood: 'midnight', tempo: 78 },
+  { words: /\b(?:fire|sand|desert|sun|burn|gold|heat|storm|thunder)\b|আগুন|মরু|রোদ|ঝড়|সূর্য|धूप|सूरज|रेत/giu, mood: 'desert', tempo: 98 },
+  { words: /\b(?:dream|sky|cloud|float|star|stars|moon|sea|fly|drift)\b|আকাশ|মেঘ|তারা|চাঁদ|স্বপ্ন|নদী|आकाश|बादल|चाँद|सपन/giu, mood: 'floating', tempo: 86 },
+  { words: /\b(?:happy|dance|dancing|love|smile|laugh|play|sing|joy)\b|ভালো|হাসি|নাচ|গান|আনন্দ|সুর|प्रेम|प्यार|गीत|नाच|ख़?ुश/giu, mood: 'dreamy', tempo: 104 },
 ];
 
 /** The scale and tempo that suit the words. @param {string} text @returns {{mood: MoodName, tempo: number}} */
@@ -80,11 +80,11 @@ function rhythm(endsWord, slots) {
   return lengths;
 }
 
-/** Width in Latin letters. Marks above or below take no room, but Bangla vowel signs beside a letter do. @param {string} text */
+/** Width in Latin letters. Marks above or below take no room, but Bangla and Hindi vowel signs beside a letter do. @param {string} text */
 function widthOf(text) {
   const beside = text.match(/\p{Mc}/gu)?.length ?? 0;
   const letters = text.replace(/\p{M}/gu, '').length;
-  return Math.max(1.4, letters * (/\p{Script=Bengali}/u.test(text) ? 1.4 : 1) + beside * 0.8);
+  return Math.max(1.4, letters * (/[\p{Script=Bengali}\p{Script=Devanagari}]/u.test(text) ? 1.4 : 1) + beside * 0.8);
 }
 
 /** @param {{x: number, y: number}[]} at */

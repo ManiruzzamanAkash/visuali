@@ -22,6 +22,7 @@ Draw in the air; the drawing plays itself. Run `npm start` and open http://local
 - Changing the mix while a song plays takes effect on the next bar. A style suggests a tempo until you move the Tempo slider.
 - Kept mixes hold their lyrics, mood and tempo, up to 12, in this browser only.
 - The sung version is asked to follow the style, plus the lead when it is not Voice. Each new combination is a new paid song. The tune number is not sent.
+- Famous songs to try are in `songbook.js`. The site is public, so only add words that are out of copyright. The tune is always Visuali's own.
 - Share link puts the lyrics, mix, mood and tempo after the # of the address (`share.js`). Nothing is uploaded, and whoever has the link can read the lyrics. Drawn loops, sung versions and your own audio are not in it.
 - `caption.js` shows the words. The canvas shows only their melody.
 - Download saves the sung version as it is. For anything else `recording.js` renders one round of the song with the drawn loops, faster than real time, and `mp3-worker.js` writes the MP3.
