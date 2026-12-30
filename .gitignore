@@ -1,0 +1,9 @@
+.env
+.env.*
+!.env.example
+.cache/
+_site/
+node_modules/
+.DS_Store
+*.log
+*backup*

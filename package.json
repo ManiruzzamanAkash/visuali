@@ -1,0 +1,11 @@
+{
+  "name": "visuali",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node serve.js",
+    "test": "node --test",
+    "site": "node publish.js",
+    "types": "npx --yes -p typescript@5.9 tsc -p jsconfig.json"
+  }
+}
