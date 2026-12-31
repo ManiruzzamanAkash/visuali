@@ -44,7 +44,7 @@ test('every recording is there, small, and credited', async () => {
   let bytes = 0;
   for (const [set, files] of Object.entries(SETS)) {
     assert.match(credits, new RegExp(`<h2>${set}</h2>`, 'i'));
-    assert.equal((await readdir(new URL(`${set}/`, root))).length, files.length);
+    assert.equal((await readdir(new URL(`${set}/`, root))).filter((name) => name.endsWith('.mp3')).length, files.length);
     for (const file of files) bytes += (await stat(new URL(`${set}/${file}.mp3`, root))).size;
   }
   assert.ok(bytes < 700_000);

@@ -74,11 +74,14 @@ function remember() {
   lesson?.changed();
 }
 
+let chosenSound = '';
 /** The synth plays until the recordings are there. */
 async function chooseSound() {
   const wanted = sound.value;
+  if (wanted === chosenSound) return; // the other controls come through here too
+  chosenSound = wanted;
   if (synth) synth.sound = wanted;
-  if (!(await loadSound(wanted)) && sound.value === wanted) say('The recorded instruments did not load, so the synth is playing. Check your connection and choose the sound again.');
+  if (!(await loadSound(wanted)) && sound.value === wanted) say('The recorded instruments did not load, so the synth is playing. Check your connection, then choose another sound and this one again.');
 }
 
 function applySettings() {
