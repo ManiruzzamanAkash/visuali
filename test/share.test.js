@@ -5,7 +5,7 @@ import { toLines } from '../js/lyrics.js';
 import { fromHash, hasSong, toHash } from '../js/share.js';
 import { compose, SongPlayer } from '../js/song.js';
 
-const song = { text: 'Paper boats on the water\nপাতা ঝরে পথের ধারে 😀', mix: { style: 'folk', lead: 'flute', tune: 3 }, mood: 'dreamy', tempo: 96 };
+const song = { text: 'Paper boats on the water\nপাতা ঝরে পথের ধারে 😀', mix: { style: 'folk', lead: 'flute', tune: 3 }, mood: 'dreamy', tempo: 96, sound: 'guitar-tabla' };
 const packed = async (value) => {
   const stream = new Blob([JSON.stringify(value)]).stream().pipeThrough(new CompressionStream('deflate-raw'));
   return `#song=1.${Buffer.from(await new Response(stream).arrayBuffer()).toString('base64url')}`;
@@ -16,6 +16,14 @@ test('a link carries the whole song and nothing else', async () => {
   assert.match(hash, /^#song=1\.[\w-]+$/);
   assert.ok(hasSong(hash));
   assert.deepEqual(await fromHash(hash), song);
+});
+
+test('links from before there were recordings still play on the synth, and synth links have not changed', async () => {
+  const old = await packed([song.text, 'folk', 'flute', 3, 'dreamy', 96]);
+  assert.deepEqual(await fromHash(old), { ...song, sound: 'synth' });
+  assert.deepEqual(await fromHash(await packed([song.text, 'folk', 'flute', 3, 'dreamy', 96, '__proto__'])), { ...song, sound: 'synth' });
+  assert.equal(await toHash({ ...song, sound: 'synth' }), await toHash(await fromHash(old)));
+  assert.ok((await toHash({ ...song, sound: 'synth' })).length < (await toHash(song)).length);
 });
 
 test('damaged, oversized or invented links are refused', async () => {

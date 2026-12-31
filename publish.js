@@ -2,7 +2,7 @@
 import { cp, mkdir, readFile, writeFile } from 'node:fs/promises';
 
 const OUT = new URL('./_site/', import.meta.url);
-const PUBLIC = ['index.html', 'preview.png', '.nojekyll', 'js', 'vendor'];
+const PUBLIC = ['index.html', 'credits.html', 'preview.png', '.nojekyll', 'js', 'samples', 'vendor'];
 /** Link previews need the full address of the picture. */
 const site = process.env.SITE_URL ? process.env.SITE_URL.replace(/\/*$/, '/') : '';
 

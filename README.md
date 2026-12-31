@@ -11,6 +11,14 @@ Draw in the air; the drawing plays itself. Run `npm start` and open http://local
 - New instrument: a voice in `synth.js`, a colour in `painter.js`, a shape rule in `ink.js`.
 - New scale: one line in `music.js`.
 
+## Recorded instruments
+
+`samples.js` maps the synth's voices to recordings of a piano, a nylon guitar, a drum kit and a tabla. `Synth` asks it for each note and plays the note itself when there is no recording, or not yet, so nothing else knows the difference. Singing, violin, flute and bass are always the synth.
+
+- An instrument is fetched when a Sound that needs it is chosen. A download waits for it.
+- The default is the synth, and it is left out of share links. Older links and drawings therefore sound as they did.
+- New instrument: MP3 files in `samples/`, a line in `SETS` and `SOUNDS`, and its source and licence in `credits.html`. Everything there now is CC0, except the tabla, which is CC BY 4.0 and must be credited.
+
 ## Lyrics
 
     lyrics.js (text to syllables) ─ song.js (tune, bass, drums, player) ─ Note

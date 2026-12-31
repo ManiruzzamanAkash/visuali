@@ -38,6 +38,8 @@ canvas{touch-action:none;cursor:crosshair}
 #gift{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:20px;padding:24px;background:#25121f99;text-align:center}
 #gift h2{margin:0;font-family:Grandstander,Figtree,'Hind Siliguri',sans-serif;line-height:1.25}
 #gift p{margin:0;color:#dccbd9}
+#gift a{padding:10px;color:#dccbd9;font-size:14px}
+#intro a{color:inherit}
 #giftPlay{width:120px;height:120px;padding:0;border-radius:50%;background:#c93a2f;color:#fff}
 #giftPlay svg{display:block;width:64px;margin:auto;fill:currentColor}
 .shared footer>:not(#pause,#download,#share,#own,.end),.shared .end>:not(#mute),body:not(.shared) :is(#own,#pause){display:none}
@@ -112,6 +114,7 @@ dl{margin:0}dt{font-weight:600}dd{margin:0 0 6px}
     <button id="giftPlay" aria-label="Play the song"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg></button>
     <p id="giftMix"></p>
     <button id="again" hidden>Start again</button>
+    <a href="credits.html" target="_blank">Sound credits</a>
   </section>
   <dialog id="intro" open aria-labelledby="introTitle">
     <h1 id="introTitle">Draw in the air</h1>
@@ -136,6 +139,7 @@ dl{margin:0}dt{font-weight:600}dd{margin:0 0 6px}
         <dt>Flick</dt><dd>A fingertip through a string or line plays it.</dd>
         <dt>Fist</dt><dd>Rubs out the lines it touches.</dd>
       </dl>
+      <p><a href="credits.html" target="_blank">Who recorded the instruments</a></p>
     </details>
   </dialog>
   <dialog id="words" aria-labelledby="wordsTitle">
@@ -192,6 +196,7 @@ dl{margin:0}dt{font-weight:600}dd{margin:0 0 6px}
   <button id="undo">Undo</button>
   <button id="clear">Clear</button>
   <label>Mood <select id="mood"></select></label>
+  <label>Sound <select id="sound"></select></label>
   <label>Tempo <input id="tempo" type="range" min="50" max="150" value="92"><output id="bpm" for="tempo">92</output></label>
   <label id="camera" hidden>Camera <select id="view"><option value="dim">Dimmed</option><option value="bright">Bright</option><option value="hidden">Hidden</option></select></label>
   <div class="end">

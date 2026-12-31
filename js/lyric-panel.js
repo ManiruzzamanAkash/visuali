@@ -5,11 +5,13 @@
 /** @import {Word} from './lyrics.js' */
 /** @import {Kept} from './memory.js' */
 /** @import {Mix} from './styles.js' */
+/** @import {SoundName} from './samples.js' */
 import { MAX_LINES, sungSeconds, surprise, toLines } from './lyrics.js';
 import { isLocal } from './config.js';
 import { setUpMix } from './mix-panel.js';
 import { clamp } from './music.js';
 import { arrange, fileName, render } from './recording.js';
+import { creditFor } from './samples.js';
 import { linkTo } from './share.js';
 import { compose, feelingOf } from './song.js';
 import { isFamous, SONGBOOK } from './songbook.js';
@@ -18,7 +20,7 @@ import { LEADS, STYLES } from './styles.js';
 /**
  * @param {{
  *   $: (id: string) => any, player: SongPlayer, startSound: () => Promise<void>, remember: () => void, now: () => number,
- *   settings: () => {mood: MoodName, tempo: number}, choose: (chosen: {mood: MoodName, tempo: number}) => void, clearDemo: () => void,
+ *   settings: () => {mood: MoodName, tempo: number, sound: SoundName}, choose: (chosen: {mood: MoodName, tempo: number, sound?: SoundName}) => void, clearDemo: () => void,
  *   loops: () => Stroke[], aspect: () => number, say: (message: string) => void,
  *   shared: Kept | null,
  * }} app
@@ -104,16 +106,16 @@ export function setUpLyrics({ $, player, startSound, remember, now, settings, ch
     if (!read().lines.length && !heard) return null;
     return {
       text: words, mix, mood: heard ? settings().mood : feelingOf(words).mood,
-      tempo: tempoIsMine ? settings().tempo : tempoFor(words, mix),
+      tempo: tempoIsMine ? settings().tempo : tempoFor(words, mix), sound: settings().sound,
     };
   }
 
   /** @param {Kept} wanted @param {{once?: boolean, soon?: boolean, from?: number}} how */
-  function perform({ text: words, mix, mood, tempo }, how = {}) {
+  function perform({ text: words, mix, mood, tempo, sound }, how = {}) {
     startSound();
     stop();
     clearDemo();
-    choose({ mood, tempo });
+    choose({ mood, tempo, sound });
     performed = words;
     performing = toLines(words).lines;
     sung = null;
@@ -138,7 +140,7 @@ export function setUpLyrics({ $, player, startSound, remember, now, settings, ch
   function playAsMusic() {
     if (!read().lines.length) return;
     const words = text.value, { mix } = mixes;
-    perform({ text: words, mix, mood: feelingOf(words).mood, tempo: tempoIsMine ? settings().tempo : tempoFor(words, mix) });
+    perform({ text: words, mix, mood: feelingOf(words).mood, tempo: tempoIsMine ? settings().tempo : tempoFor(words, mix), sound: settings().sound });
   }
 
   /** @param {Blob} audio @param {Song | null} song */
@@ -209,15 +211,17 @@ export function setUpLyrics({ $, player, startSound, remember, now, settings, ch
 
   /** @param {Kept | null} song @param {Stroke[]} drawn */
   function record(song, drawn) {
-    const { mood, tempo } = song ?? settings();
+    const { mood, tempo, sound } = song ?? settings();
     return render(arrange({
       song: song && compose(toLines(song.text).lines, mood, song.mix.tune), mix: song?.mix,
       loops: drawn, start: player.start, mood, tempo, aspect: aspect(),
-    }), (fraction) => label(`Saving ${Math.round(fraction * 100)}%`));
+    }), sound, (fraction) => label(`Saving ${Math.round(fraction * 100)}%`));
   }
 
-  /** Every choice that differs from the usual one is in the name, so mixes can be told apart. @param {Mix} mix */
-  const mixParts = ({ style, lead, tune }) => [style, ...(lead === 'voice' ? [] : [lead]), ...(tune > 1 ? [`tune${tune}`] : [])];
+  /** Every choice that differs from the usual one is in the name, so mixes can be told apart. @param {Mix} mix @param {SoundName} sound */
+  const mixParts = ({ style, lead, tune }, sound) => [style, ...(lead === 'voice' ? [] : [lead]), ...(tune > 1 ? [`tune${tune}`] : []), ...soundParts(sound)];
+  /** @param {SoundName} sound */
+  const soundParts = (sound) => (sound === 'synth' ? [] : [sound]);
 
   /** What is playing now, or one from the kept list. @param {Kept} [kept] */
   async function download(kept) {
@@ -229,13 +233,16 @@ export function setUpLyrics({ $, player, startSound, remember, now, settings, ch
     changed();
     label('Preparing…');
     try {
-      const { audio, type } = ready ? { audio: ready.audio, type: 'mp3' } : await record(song, kept ? [] : loops());
+      const { sound } = song ?? settings();
+      const { audio, type, complete } = ready ? { audio: ready.audio, type: 'mp3', complete: true } : await record(song, kept ? [] : loops());
       const link = document.createElement('a');
       link.href = URL.createObjectURL(audio);
-      link.download = fileName(song ? toLines(song.text).lines[0] : undefined, type, ready ? [ready.mix.style, 'sung'] : song ? mixParts(song.mix) : []);
+      link.download = fileName(song ? toLines(song.text).lines[0] : undefined, type, ready ? [ready.mix.style, 'sung'] : song ? mixParts(song.mix, sound) : soundParts(sound));
       link.click();
       setTimeout(() => URL.revokeObjectURL(link.href), 60_000);
       result = type === 'wav' ? 'MP3 did not work here, so this was saved as a WAV file. It is larger.' : `Saved ${link.download}`;
+      if (!complete) result += '. The recorded instruments did not load, so the synth plays in it.';
+      else if (!ready && creditFor(sound)) result += `. ${creditFor(sound)}`;
     } catch (error) {
       console.error(error);
       result = 'The download did not work. Try again.';

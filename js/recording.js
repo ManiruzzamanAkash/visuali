@@ -4,8 +4,10 @@
 /** @import {Song} from './song.js' */
 /** @import {Word} from './lyrics.js' */
 /** @import {Mix} from './styles.js' */
+/** @import {SoundName} from './samples.js' */
 import { Clock, STEPS_PER_BAR } from './clock.js';
 import { lineText } from './lyrics.js';
+import { loadSound } from './samples.js';
 import { Score } from './score.js';
 import { SongPlayer } from './song.js';
 import { Synth } from './synth.js';
@@ -36,17 +38,23 @@ export function arrange({ song, loops, start, mood, tempo, aspect, mix }) {
   return { notes: notes.filter((n) => n.when >= from - 1e-6).map((n) => ({ ...n, when: Math.max(0, n.when - from) })), seconds };
 }
 
-/** Uses its own synth, so what is playing carries on. @param {Arrangement} arrangement @param {(fraction: number) => void} onProgress @returns {Promise<{audio: Blob, type: 'mp3' | 'wav'}>} */
-export async function render({ notes, seconds }, onProgress) {
+/**
+ * Uses its own synth, so what is playing carries on. Waits for the recordings; complete is false if they could not be loaded.
+ * @param {Arrangement} arrangement @param {SoundName} sound @param {(fraction: number) => void} onProgress
+ * @returns {Promise<{audio: Blob, type: 'mp3' | 'wav', complete: boolean}>}
+ */
+export async function render({ notes, seconds }, sound, onProgress) {
+  const complete = await loadSound(sound);
   const ctx = new OfflineAudioContext({ numberOfChannels: 2, length: Math.ceil((seconds + TAIL) * RATE), sampleRate: RATE });
   const synth = new Synth(ctx);
+  synth.sound = sound;
   for (const note of notes) synth.schedule(note, note.when);
   const channels = level(await ctx.startRendering());
   try {
-    return { audio: await toMp3(channels, onProgress), type: 'mp3' };
+    return { audio: await toMp3(channels, onProgress), type: 'mp3', complete };
   } catch (error) {
     console.warn('No MP3, saving WAV.', error);
-    return { audio: toWav(channels), type: 'wav' };
+    return { audio: toWav(channels), type: 'wav', complete };
   }
 }
 

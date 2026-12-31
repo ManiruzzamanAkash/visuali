@@ -12,7 +12,7 @@ const PORT = Number(process.env.PORT) || 5180;
 /** @type {Record<string, string>} */
 const TYPES = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8',
-  '.wasm': 'application/wasm', '.bin': 'application/octet-stream', '.png': 'image/png',
+  '.wasm': 'application/wasm', '.bin': 'application/octet-stream', '.png': 'image/png', '.mp3': 'audio/mpeg',
 };
 
 const sing = createSing({

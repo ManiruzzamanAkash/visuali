@@ -3,6 +3,7 @@
 /** @import {Mix} from './styles.js' */
 import { lineText, toLines } from './lyrics.js';
 import { loadMixes, readKept, saveMixes } from './memory.js';
+import { withSound } from './samples.js';
 import { LEADS, mixLabel, readMix, STYLES } from './styles.js';
 
 const MOST_KEPT = 12;
@@ -62,11 +63,11 @@ export function setUpMix({ $, changed, current, replay, download, share, shared 
     $('keptTitle').hidden = !kept.length;
     $('kept').replaceChildren(...kept.map((item) => {
       const row = document.createElement('div');
-      const words = lineText(toLines(item.text).lines[0]), name = `${mixLabel(item.mix)}, ${words}`;
+      const words = lineText(toLines(item.text).lines[0]), label = withSound(mixLabel(item.mix), item.sound), name = `${label}, ${words}`;
       const play = button('', `Play ${name}`, () => replay(item));
       const line = document.createElement('small');
       line.textContent = words;
-      play.append(mixLabel(item.mix), line);
+      play.append(label, line);
       row.append(play, button('Download', `Download ${name}`, () => download(item)), button('Share', `Share ${name}`, () => share(item)), button('Remove', `Remove ${name}`, () => {
         kept = kept.filter((other) => other !== item);
         store();
@@ -85,7 +86,7 @@ export function setUpMix({ $, changed, current, replay, download, share, shared 
     if (!same && !full) kept = [item, ...kept];
     store();
     list();
-    $('keeping').textContent = full ? `You can keep ${MOST_KEPT} mixes. Remove one first.` : same ? 'You already kept this one.' : `Kept ${mixLabel(item.mix)}.`;
+    $('keeping').textContent = full ? `You can keep ${MOST_KEPT} mixes. Remove one first.` : same ? 'You already kept this one.' : `Kept ${withSound(mixLabel(item.mix), item.sound)}.`;
   }
 
   chips('style', STYLES);

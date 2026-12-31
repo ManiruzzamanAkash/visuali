@@ -25,8 +25,8 @@ async function pump(bytes, through, most = Infinity) {
 }
 
 /** The part of the link that holds the song. @param {Kept} song */
-export async function toHash({ text, mix, mood, tempo }) {
-  const json = new TextEncoder().encode(JSON.stringify([text, mix.style, mix.lead, mix.tune, mood, tempo]));
+export async function toHash({ text, mix, mood, tempo, sound }) {
+  const json = new TextEncoder().encode(JSON.stringify([text, mix.style, mix.lead, mix.tune, mood, tempo, ...(sound === 'synth' ? [] : [sound])]));
   const packed = await pump(json, new CompressionStream('deflate-raw'));
   return MARK + btoa(String.fromCharCode(...packed)).replaceAll('+', '-').replaceAll('/', '_').replace(/=+$/, '');
 }
@@ -39,8 +39,8 @@ export async function fromHash(hash) {
   if (!hash.startsWith(MARK) || hash.length > LONGEST_LINK) return null;
   try {
     const packed = Uint8Array.from(atob(hash.slice(MARK.length).replaceAll('-', '+').replaceAll('_', '/')), (c) => c.charCodeAt(0));
-    const [text, style, lead, tune, mood, tempo] = JSON.parse(new TextDecoder().decode(await pump(packed, new DecompressionStream('deflate-raw'), LONGEST)));
-    return readKept({ text, mix: { style, lead, tune }, mood, tempo });
+    const [text, style, lead, tune, mood, tempo, sound] = JSON.parse(new TextDecoder().decode(await pump(packed, new DecompressionStream('deflate-raw'), LONGEST)));
+    return readKept({ text, mix: { style, lead, tune }, mood, tempo, sound });
   } catch { return null; }
 }
 

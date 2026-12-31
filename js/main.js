@@ -11,6 +11,7 @@ import { load, save } from './memory.js';
 import { MOODS } from './music.js';
 import { Painter } from './painter.js';
 import { listenToPointer } from './pointer.js';
+import { loadSound, readSound, SOUNDS, withSound } from './samples.js';
 import { Score } from './score.js';
 import { fromHash, hasSong } from './share.js';
 import { SongPlayer } from './song.js';
@@ -23,11 +24,13 @@ const now = () => performance.now() / 1000;
 
 /** A song from a share link. The visitor's own work is then neither shown nor changed. */
 const shared = hasSong(location.hash) ? await fromHash(location.hash) : null;
-const saved = shared ? { mood: shared.mood, tempo: shared.tempo, lyrics: shared.text } : load();
+const saved = shared ? { mood: shared.mood, tempo: shared.tempo, sound: shared.sound, lyrics: shared.text } : load();
 const stage = $('stage'), intro = $('intro'), status = $('status');
-const mood = $('mood'), tempo = $('tempo'), view = $('view');
+const mood = $('mood'), tempo = $('tempo'), sound = $('sound'), view = $('view');
 
 mood.innerHTML = Object.entries(MOODS).map(([key, { label }]) => `<option value="${key}">${label}</option>`).join('');
+sound.innerHTML = Object.entries(SOUNDS).map(([key, { label }]) => `<option value="${key}">${label}</option>`).join('');
+sound.value = readSound(saved.sound);
 if (saved.mood && saved.mood in MOODS) mood.value = saved.mood;
 if (saved.tempo) tempo.value = String(saved.tempo);
 if (saved.view) view.value = saved.view;
@@ -53,9 +56,16 @@ const privacy = status.textContent;
 function remember() {
   if (shared) return;
   const strokes = score.strokes.filter((s) => !s.demo).map(({ kicks, ...stroke }) => stroke);
-  save({ strokes, mood: mood.value, tempo: Number(tempo.value), view: view.value, lyrics: lyrics?.draft() ?? $('lyrics').value, cardHidden });
+  save({ strokes, mood: mood.value, tempo: Number(tempo.value), sound: sound.value, view: view.value, lyrics: lyrics?.draft() ?? $('lyrics').value, cardHidden });
   lyrics?.changed();
   $('undo').disabled = $('clear').disabled = !score.strokes.length;
+}
+
+/** The synth plays until the recordings are there. */
+async function chooseSound() {
+  const wanted = sound.value;
+  if (synth) synth.sound = wanted;
+  if (!(await loadSound(wanted)) && sound.value === wanted) say('The recorded instruments did not load, so the synth is playing. Check your connection and choose the sound again.');
 }
 
 function applySettings() {
@@ -63,6 +73,7 @@ function applySettings() {
   clock.setTempo(Number(tempo.value), now());
   $('bpm').textContent = tempo.value;
   stage.dataset.view = view.value;
+  chooseSound();
   lyrics?.moodChanged();
   remember();
 }
@@ -88,6 +99,7 @@ function showSeen(count) {
 function startSound() {
   if (!synth) {
     synth = new Synth();
+    synth.sound = sound.value;
     synth.attach($('track'));
   }
   return synth.resume();
@@ -105,9 +117,9 @@ function say(message) {
 $('lyrics').value = saved.lyrics ?? '';
 lyrics = setUpLyrics({
   $, player, startSound, remember, now, say, shared,
-  settings: () => ({ mood: /** @type {MoodName} */ (mood.value), tempo: Number(tempo.value) }),
-  /** @param {{mood: MoodName, tempo: number}} chosen */
-  choose(chosen) { mood.value = chosen.mood; tempo.value = String(chosen.tempo); applySettings(); },
+  settings: () => ({ mood: /** @type {MoodName} */ (mood.value), tempo: Number(tempo.value), sound: sound.value }),
+  /** @param {{mood: MoodName, tempo: number, sound?: string}} chosen */
+  choose(chosen) { sound.value = chosen.sound ?? sound.value; mood.value = chosen.mood; tempo.value = String(chosen.tempo); applySettings(); },
   loops: () => score.strokes.filter((s) => s.tone === undefined && !s.demo),
   aspect: () => score.aspect,
   /** The opening tune would play over the song. */
@@ -179,7 +191,7 @@ $('mute').addEventListener('click', () => {
   $('mute').textContent = muted ? 'Unmute' : 'Mute';
   synth?.mute(muted);
 });
-for (const control of [mood, tempo, view]) control.addEventListener('input', applySettings);
+for (const control of [mood, tempo, sound, view]) control.addEventListener('input', applySettings);
 addEventListener('keydown', (e) => {
   if (e.key === 'Escape' && intro.open) hideCard();
   if ((e.ctrlKey || e.metaKey) && e.key === 'z') { e.preventDefault(); score.undo(); }
@@ -217,7 +229,7 @@ if (shared) {
   document.body.classList.add('shared');
   intro.close();
   $('giftTitle').textContent = toLines(shared.text).lines.slice(0, 1).map(lineText).join('');
-  $('giftMix').textContent = mixLabel(shared.mix);
+  $('giftMix').textContent = withSound(mixLabel(shared.mix), shared.sound);
   let from = 0;
   const play = () => { lyrics?.perform(shared, { once: true, soon: true, from }); from = 0; $('again').hidden = true; };
   $('giftPlay').addEventListener('click', play);

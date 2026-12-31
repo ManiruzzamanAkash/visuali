@@ -1,8 +1,11 @@
 /** Web Audio. One function per instrument: to add one, write it here and give it a shape in ink.js. */
 /** @import {Note, Vowel, VoiceName} from './types.js' */
+/** @import {SoundName} from './samples.js' */
 import { frequency } from './music.js';
+import { recordingOf, sampleFor } from './samples.js';
 
 const LEVEL = 0.8;
+const RING = 2.4; // seconds a recorded note may last
 /** Soft clipping, as an overdriven amplifier does it. */
 const DRIVE = Float32Array.from({ length: 257 }, (_, i) => Math.tanh((i / 128 - 1) * 5));
 /** The mouth's resonances for each vowel: [frequency, loudness]. @type {Record<Vowel, [number, number][]>} */
@@ -18,6 +21,7 @@ export class Synth {
   /** @type {Map<number, AudioBuffer>} */ #strings = new Map();
   #offset = NaN;
   #muted = false;
+  /** Recordings that replace some voices once they are loaded. @type {SoundName} */ sound = 'synth';
 
   /** An offline context renders to a file instead of the speakers. @param {AudioContext | OfflineAudioContext} ctx */
   constructor(ctx = new AudioContext({ latencyHint: 'interactive' })) {
@@ -56,8 +60,20 @@ export class Synth {
     const pan = new StereoPannerNode(this.ctx, { pan: Math.max(-0.8, Math.min(0.8, note.x * 1.6 - 0.8)) });
     pan.connect(this.master);
     pan.connect(this.space);
-    const source = this.#voices[note.voice](note, at, pan);
+    const source = this.#recorded(note, at, pan) ?? this.#voices[note.voice](note, at, pan);
     source.onended = () => pan.disconnect();
+  }
+
+  /** Null when there is no recording for this note, or not yet. @param {Note} note @param {number} at @param {AudioNode} out */
+  #recorded(note, at, out) {
+    const sample = sampleFor(note, this.sound);
+    const recording = sample && recordingOf(sample.set, sample.file);
+    if (!recording) return null;
+    const source = new AudioBufferSourceNode(this.ctx, { buffer: recording.buffer, playbackRate: sample.rate });
+    source.connect(this.#hold(at, RING - 0.6, note.power * sample.gain, 0.002, 0.6)).connect(out);
+    source.start(at, recording.from);
+    source.stop(at + RING);
+    return source;
   }
 
   /** Page time to audio time, smoothed because currentTime moves in blocks. @param {number} when */

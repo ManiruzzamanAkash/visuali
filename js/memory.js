@@ -2,25 +2,27 @@
 /** @import {Stroke} from './types.js' */
 /** @import {Mix} from './styles.js' */
 /** @import {MoodName} from './music.js' */
+/** @import {SoundName} from './samples.js' */
 import { toLines } from './lyrics.js';
 import { MOODS } from './music.js';
+import { readSound } from './samples.js';
 import { readMix } from './styles.js';
 
 const KEY = 'visuali-1', MIXES = 'visuali-mixes-1';
 
-/** @typedef {{strokes: Omit<Stroke, 'kicks'>[], mood: string, tempo: number, view: string, lyrics: string, cardHidden: boolean}} Saved */
+/** @typedef {{strokes: Omit<Stroke, 'kicks'>[], mood: string, tempo: number, sound: SoundName, view: string, lyrics: string, cardHidden: boolean}} Saved */
 
-/** A mix someone liked, with everything needed to hear it again. @typedef {{text: string, mix: Mix, mood: MoodName, tempo: number}} Kept */
+/** A mix someone liked, with everything needed to hear it again. @typedef {{text: string, mix: Mix, mood: MoodName, tempo: number, sound: SoundName}} Kept */
 /** @typedef {{mix: Mix, kept: Kept[]}} Mixes */
 
 const LONGEST = 2000; // letters, the same as the lyrics box
 
 /** Checks a song from storage or a link. @param {any} item @returns {Kept | null} */
 export function readKept(item) {
-  const { text, mix, mood, tempo } = item ?? {};
+  const { text, mix, mood, tempo, sound } = item ?? {};
   if (typeof text !== 'string' || text.length > LONGEST || !toLines(text).lines.length) return null;
   if (!Object.hasOwn(MOODS, mood) || !(tempo >= 50 && tempo <= 150)) return null;
-  return { text, mix: readMix(mix), mood, tempo: Math.round(tempo) };
+  return { text, mix: readMix(mix), mood, tempo: Math.round(tempo), sound: readSound(sound) };
 }
 
 /** @param {Saved} state */
