@@ -8,9 +8,10 @@ import { MOODS } from './music.js';
 import { readSound } from './samples.js';
 import { readMix } from './styles.js';
 
-const KEY = 'visuali-1', MIXES = 'visuali-mixes-1';
+const KEY = 'visuali-1', MIXES = 'visuali-mixes-1', LESSON = 'visuali-lesson-1';
 
-/** @typedef {{strokes: Omit<Stroke, 'kicks'>[], mood: string, tempo: number, sound: SoundName, view: string, lyrics: string, cardHidden: boolean}} Saved */
+/** @typedef {{strokes: Omit<Stroke, 'kicks'>[], mood: MoodName, tempo: number, sound: SoundName}} Drawing */
+/** @typedef {Drawing & {view: string, lyrics: string, cardHidden: boolean}} Saved */
 
 /** A mix someone liked, with everything needed to hear it again. @typedef {{text: string, mix: Mix, mood: MoodName, tempo: number, sound: SoundName}} Kept */
 /** @typedef {{mix: Mix, kept: Kept[]}} Mixes */
@@ -33,6 +34,11 @@ export const load = () => read(KEY);
 export const saveMixes = (mixes) => write(MIXES, mixes);
 /** @returns {Partial<Mixes>} */
 export const loadMixes = () => read(MIXES);
+
+/** How far the lesson got, apart from the visitor's own drawing. @param {Partial<Drawing & {step: number}>} progress */
+export const saveLesson = (progress) => write(LESSON, progress);
+/** @returns {Partial<Drawing & {step: number}>} */
+export const loadLesson = () => read(LESSON);
 
 /** @param {string} key @param {unknown} value */
 function write(key, value) {

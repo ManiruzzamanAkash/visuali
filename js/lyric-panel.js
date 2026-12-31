@@ -251,6 +251,7 @@ export function setUpLyrics({ $, player, startSound, remember, now, settings, ch
     label('Download');
     changed();
     $('saving').textContent = result;
+    if (!panel.open) say(result);
   }
 
   /** The share sheet on a phone, a copied link elsewhere. @param {Kept} [kept] */

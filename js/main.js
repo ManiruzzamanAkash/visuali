@@ -5,6 +5,7 @@ import { CameraHands, canTrackHands } from './camera.js';
 import { Caption } from './caption.js';
 import { Clock } from './clock.js';
 import { demoStrokes } from './demo.js';
+import { forStorage, setUpLesson } from './lesson-panel.js';
 import { setUpLyrics } from './lyric-panel.js';
 import { lineText, toLines } from './lyrics.js';
 import { load, save } from './memory.js';
@@ -50,15 +51,27 @@ score.strokes = saved.strokes?.length
   ? saved.strokes.map((s) => ({ ...s, kicks: [] })) : shared ? [] : demoStrokes(score.aspect);
 
 /** @type {ReturnType<typeof setUpLyrics> | undefined} */ let lyrics;
+/** @type {ReturnType<typeof setUpLesson> | undefined} */ let lesson;
 let cardHidden = saved.cardHidden === true;
 const privacy = status.textContent;
 
+const settings = () => ({ mood: /** @type {MoodName} */ (mood.value), tempo: Number(tempo.value), sound: readSound(sound.value) });
+
+/** @param {{mood: MoodName, tempo: number, sound?: string}} chosen */
+function choose(chosen) {
+  sound.value = chosen.sound ?? sound.value;
+  mood.value = chosen.mood;
+  tempo.value = String(chosen.tempo);
+  applySettings();
+}
+
 function remember() {
   if (shared) return;
-  const strokes = score.strokes.filter((s) => !s.demo).map(({ kicks, ...stroke }) => stroke);
-  save({ strokes, mood: mood.value, tempo: Number(tempo.value), sound: sound.value, view: view.value, lyrics: lyrics?.draft() ?? $('lyrics').value, cardHidden });
+  const drawing = lesson?.earlier ?? { strokes: forStorage(score.strokes), ...settings() };
+  save({ ...drawing, view: view.value, lyrics: lyrics?.draft() ?? $('lyrics').value, cardHidden });
   lyrics?.changed();
   $('undo').disabled = $('clear').disabled = !score.strokes.length;
+  lesson?.changed();
 }
 
 /** The synth plays until the recordings are there. */
@@ -79,7 +92,7 @@ function applySettings() {
 }
 
 /** @param {Hand} hand */
-function moveHand(hand) { hands.set(hand.id, hand); score.move(hand); player.move(hand, score.aspect); }
+function moveHand(hand) { hands.set(hand.id, hand); score.move(hand); player.move(hand, score.aspect); if (hand.landmarks) lesson?.move(hand); }
 
 /** @param {string} id @param {number} t */
 function loseHand(id, t) { hands.delete(id); score.release(id, t); player.release(id); }
@@ -117,13 +130,16 @@ function say(message) {
 $('lyrics').value = saved.lyrics ?? '';
 lyrics = setUpLyrics({
   $, player, startSound, remember, now, say, shared,
-  settings: () => ({ mood: /** @type {MoodName} */ (mood.value), tempo: Number(tempo.value), sound: sound.value }),
-  /** @param {{mood: MoodName, tempo: number, sound?: string}} chosen */
-  choose(chosen) { sound.value = chosen.sound ?? sound.value; mood.value = chosen.mood; tempo.value = String(chosen.tempo); applySettings(); },
+  settings, choose,
   loops: () => score.strokes.filter((s) => s.tone === undefined && !s.demo),
   aspect: () => score.aspect,
   /** The opening tune would play over the song. */
   clearDemo() { score.strokes = score.strokes.filter((s) => !s.demo); },
+});
+
+lesson = setUpLesson({
+  $, score, settings, choose, remember, hidden: Boolean(shared),
+  begin() { startSound(); intro.close(); $('words').close(); lyrics?.stop(); },
 });
 
 /** @param {unknown} error */
@@ -220,6 +236,7 @@ requestAnimationFrame(function frame() {
   const view = player.view(now() - (synth?.delay ?? 0)) ?? lyrics?.trackView();
   painter.paint(score, hands.values(), now(), view);
   caption.show(view);
+  lesson?.pulse(clock.stepAt(now()));
   stage.classList.toggle('singing', Boolean(view));
   if (shared) { $('gift').hidden = player.playing; $('pause').hidden = !player.playing; }
   requestAnimationFrame(frame);

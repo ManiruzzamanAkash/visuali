@@ -19,6 +19,10 @@ Draw in the air; the drawing plays itself. Run `npm start` and open http://local
 - The default is the synth, and it is left out of share links. Older links and drawings therefore sound as they did.
 - New instrument: MP3 files in `samples/`, a line in `SETS` and `SOUNDS`, and its source and licence in `credits.html`. Everything there now is CC0, except the tabla, which is CC BY 4.0 and must be credited.
 
+## The lesson
+
+`lesson.js` holds the five steps of Learn as data, with an example and a tip rule each. The rules are pure functions of what was drawn. `lesson-panel.js` shows them above the picture. The drawing from before is set aside and never saved over, and the lesson keeps its own place under another storage key.
+
 ## Lyrics
 
     lyrics.js (text to syllables) ─ song.js (tune, bass, drums, player) ─ Note

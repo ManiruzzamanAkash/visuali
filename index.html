@@ -14,12 +14,30 @@
 <style>
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
-body{color-scheme:dark;margin:0;display:grid;grid-template-rows:auto minmax(0,1fr) auto;background:#25121f;color:#fff6ec;font:16px/1.5 Figtree,'Hind Siliguri',system-ui,sans-serif;overflow:hidden}
+body{color-scheme:dark;margin:0;display:grid;grid-template-rows:auto auto minmax(0,1fr) auto;background:#25121f;color:#fff6ec;font:16px/1.5 Figtree,'Hind Siliguri',system-ui,sans-serif;overflow:hidden}
 header{display:flex;align-items:center;min-height:44px;padding:0 16px;font:600 18px/1 Grandstander,Figtree,sans-serif}
+header #learn{width:auto;padding:0 12px;border-radius:12px;font:600 16px Figtree,sans-serif}
+header #learn[aria-expanded=true]{color:#7fe6df}
+#lesson{display:flex;flex-wrap:wrap;align-items:center;gap:6px 20px;padding:0 16px 10px;font-size:15px;line-height:1.4}
+#lesson>div:first-child{flex:1 1 320px}
+#lesson h2{display:inline-flex;align-items:center;gap:12px;margin:0;font-size:18px;outline:0}
+#lesson p{margin:2px 0 0}
+#tip{color:#ffd98a;min-height:2.8em}
+#tip.done{color:#7fe6df}
+#lesson .do{display:flex;flex-wrap:wrap;gap:6px}
+#lesson button{padding:0 12px;font-size:15px}
+#moods{display:contents}
+#moods [aria-pressed=true]{background:#ffd98a;color:#25121f}
+#lessonNext,#lessonSave{background:#c93a2f}
+#lights{display:inline-flex;gap:6px}
+#lights i{width:14px;height:14px;border-radius:50%;background:#6b3a55}
+#lights .on{background:#ffd98a}
+#holdNext{display:none;position:absolute;top:12px;right:12px;width:104px;height:104px;place-content:center;border-radius:50%;background:radial-gradient(#25121f 64%,#0000 65%),conic-gradient(#7fe6df calc(var(--part,0)*100%),#6b3a55 0);color:#fff6ec;text-align:center;font-weight:600;font-size:14px;line-height:1.25;pointer-events:none}
+.live #holdNext{display:grid}
 header button{min-height:44px;width:44px;margin-left:6px;padding:0;border-radius:50%;background:none}
 #help[aria-expanded=true]{color:#7fe6df}
 .shared #help{display:none}
-#stage{position:relative;overflow:hidden;background:radial-gradient(ellipse at 50% 110%,#6d2440,#3c1730 55%,#2b1425)}
+#stage{grid-row:3;position:relative;overflow:hidden;background:radial-gradient(ellipse at 50% 110%,#6d2440,#3c1730 55%,#2b1425)}
 video,canvas{position:absolute;inset:0;width:100%;height:100%}
 video{object-fit:cover;transform:scaleX(-1);opacity:0;transition:opacity .4s}
 .live video{opacity:.55}
@@ -43,6 +61,7 @@ canvas{touch-action:none;cursor:crosshair}
 #giftPlay{width:120px;height:120px;padding:0;border-radius:50%;background:#c93a2f;color:#fff}
 #giftPlay svg{display:block;width:64px;margin:auto;fill:currentColor}
 .shared footer>:not(#pause,#download,#share,#own,.end),.shared .end>:not(#mute),body:not(.shared) :is(#own,#pause){display:none}
+footer{grid-row:4}
 dialog{position:absolute;inset:0;margin:auto;width:min(560px,calc(100% - 32px));height:fit-content;max-height:calc(100% - 24px);overflow:auto;padding:24px;border:0;border-radius:20px;background:#fff6ec;color:#331426;color-scheme:light}
 h1,h2{text-wrap:balance;margin:0 0 8px;font:600 clamp(30px,6vw,42px)/1.05 Grandstander,Figtree,sans-serif}
 h3{margin:0 0 4px;font-size:18px}
@@ -98,16 +117,34 @@ ul{list-style:none;margin:10px 0;padding:0;display:grid;grid-template-columns:re
 li{padding:6px 2px;border-radius:12px;background:#331426;color:#fff6ec;text-align:center;font-size:13px}
 li svg{display:block;width:100%;height:24px;fill:none;stroke-width:4;stroke-linecap:round;stroke-linejoin:round}
 dl{margin:0}dt{font-weight:600}dd{margin:0 0 6px}
+@media(max-width:560px),(max-height:500px){.learning footer>:not(#undo,#clear,#stop,.end){display:none}#tip{min-height:1.4em}}
 @media(max-width:560px){dialog{padding:16px}#intro{inset:auto 12px 12px;width:auto;max-height:70%;padding:12px}.singing #intro{inset:12px 12px auto;max-height:calc(100% - 156px)}#intro .go button{flex-basis:130px}p{margin-bottom:12px}.go button{flex-basis:130px;padding:0 6px}footer{gap:6px 8px;padding:8px 16px}.end{margin-left:0}}
 </style>
 </head>
 <body>
-<header>Visuali <button id="help" aria-label="How to play" aria-controls="intro" aria-expanded="true">?</button></header>
+<header>Visuali <button id="help" aria-label="How to play" aria-controls="intro" aria-expanded="true">?</button><button id="learn" aria-controls="lesson" aria-expanded="false">Learn</button></header>
+<section id="lesson" aria-labelledby="lessonTitle" hidden>
+  <div>
+    <h2 id="lessonTitle" tabindex="-1"></h2>
+    <span id="lights" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+    <p id="task"></p>
+    <p id="tip" role="status"></p>
+  </div>
+  <div class="do">
+    <span id="moods"></span>
+    <button id="example"></button>
+    <button id="lessonBack">Back</button>
+    <button id="lessonNext">Next</button>
+    <button id="lessonSave">Download</button>
+    <button id="keepMusic"></button>
+  </div>
+</section>
 <main id="stage">
   <video id="video" playsinline muted></video>
   <canvas id="ink" aria-label="Drawing area. Lines you draw play as looping music."></canvas>
   <p id="seen" role="status" hidden></p>
   <div id="caption" hidden></div>
+  <div id="holdNext" hidden><span>Hold a hand here<br><span id="holdLabel"></span></span></div>
   <p id="said" role="status" hidden></p>
   <section id="gift" hidden aria-labelledby="giftTitle">
     <h2 id="giftTitle"></h2>

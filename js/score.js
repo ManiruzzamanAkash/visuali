@@ -2,7 +2,7 @@
 /** @import {Hand, InkPoint, Note, Point, Stroke} from './types.js' */
 /** @import {Clock} from './clock.js' */
 /** @import {MoodName} from './music.js' */
-import { STEPS_PER_BEAT } from './clock.js';
+import { STEPS_PER_BAR, STEPS_PER_BEAT } from './clock.js';
 import { crossing, distance, isDot, makeString, makeStroke, pointAt, touches } from './ink.js';
 import { clamp, midiAt } from './music.js';
 
@@ -18,6 +18,21 @@ const TOGETHER = 0.6; // seconds between two pinches that still count as both ha
 
 /** @param {Stroke} stroke @returns {[Point, Point]} */
 const endsOf = ({ points }) => [points[0], points[points.length - 1]];
+
+/**
+ * What a looping stroke plays at one step of its loop, if anything: every beat, and in between when the pitch changes.
+ * @param {Stroke} stroke @param {number} local @param {MoodName} mood
+ */
+function noteAt(stroke, local, mood) {
+  if (stroke.tone !== undefined || (stroke.voice === 'drum' && local !== 0)) return null; // one hit per bar
+  const at = pointAt(stroke, local / stroke.steps), onBeat = local % STEPS_PER_BEAT === 0;
+  if (!onBeat && midiAt(pointAt(stroke, (local - 1) / stroke.steps).y, mood) === midiAt(at.y, mood)) return null;
+  return { at, power: local === 0 ? 0.75 : onBeat ? 0.6 : 0.42 };
+}
+
+/** @param {Stroke} stroke @param {MoodName} mood */
+export const notesPerBar = (stroke, mood) =>
+  Array.from({ length: stroke.steps }, (_, local) => noteAt(stroke, local, mood)).filter(Boolean).length * STEPS_PER_BAR / stroke.steps;
 
 /** @typedef {{path: InkPoint[], startedAt: number, lastMidi: number, lastNoteAt: number}} Sketch */
 
@@ -79,8 +94,10 @@ export class Score {
     return (((local % stroke.steps) + stroke.steps) % stroke.steps) / stroke.steps;
   }
 
+  /** Takes away the newest line. An example that is playing goes first, and is not counted. */
   undo() {
-    this.strokes.pop();
+    const own = this.strokes.filter((s) => !s.demo);
+    this.strokes = (own.length ? own : this.strokes).slice(0, -1);
     this.#onChange();
   }
 
@@ -91,16 +108,9 @@ export class Score {
 
   /** @param {Stroke} stroke @param {number} step @param {number} when */
   #playStep(stroke, step, when) {
-    if (stroke.tone !== undefined) return;
     const local = (((step - stroke.startStep) % stroke.steps) + stroke.steps) % stroke.steps;
-    if (stroke.voice === 'drum' && local !== 0) return; // one hit per bar
-    const at = pointAt(stroke, local / stroke.steps);
-    const onBeat = local % STEPS_PER_BEAT === 0;
-    if (!onBeat) {
-      const before = pointAt(stroke, (local - 1) / stroke.steps);
-      if (midiAt(before.y, this.mood) === midiAt(at.y, this.mood)) return;
-    }
-    this.#sound(stroke, at, when, local === 0 ? 0.75 : onBeat ? 0.6 : 0.42);
+    const note = noteAt(stroke, local, this.mood);
+    if (note) this.#sound(stroke, note.at, when, note.power);
   }
 
   /** @param {Stroke} stroke @param {{x: number, y: number, index: number}} at @param {number} when @param {number} power */
