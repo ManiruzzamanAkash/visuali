@@ -101,6 +101,12 @@ export class Score {
     this.#onChange();
   }
 
+  /** @param {Stroke} stroke */
+  remove(stroke) {
+    this.strokes = this.strokes.filter((s) => s !== stroke);
+    this.#onChange();
+  }
+
   clear() {
     this.strokes = [];
     this.#onChange();

@@ -20,15 +20,16 @@ export const forStorage = (strokes) => own(strokes).map(({ kicks, ...stroke }) =
 /**
  * @param {{
  *   $: (id: string) => any, score: Score, settings: () => Settings, choose: (chosen: Settings) => void,
- *   begin: () => void, remember: () => void, hidden: boolean,
- * }} app begin starts the sound and clears away anything else that plays
+ *   begin: () => void, remember: () => void, hidden: boolean, mark: (stroke?: Stroke) => void,
+ * }} app mark rings a stroke on the picture; begin starts the sound and clears away anything else that plays
  */
-export function setUpLesson({ $, score, settings, choose, begin, remember, hidden }) {
+export function setUpLesson({ $, score, settings, choose, begin, remember, hidden, mark }) {
   /** What was on the canvas before the lesson. @type {(Settings & {strokes: Stroke[]}) | null} */ let earlier = null;
   let at = 0, moodPicked = false;
   /** The mood when the step began: choosing another one in the footer counts too. */ let moodAtStart = '';
   /** @type {Stroke[]} */ let before = [];
   /** The mood to go back to when the example of another mood ends. @type {MoodName | null} */ let moodBefore = null;
+  /** The stroke the tip is about. @type {Stroke | undefined} */ let wrong;
   const hold = new Hold();
   const isExample = () => moodBefore !== null || score.strokes.some((s) => s.demo);
 
@@ -49,6 +50,9 @@ export function setUpLesson({ $, score, settings, choose, begin, remember, hidde
     $('task').textContent = step.task;
     if ($('tip').textContent !== tip.text) $('tip').textContent = tip.text; // said aloud only when it changes
     $('tip').classList.toggle('done', tip.done);
+    wrong = tip.wrong;
+    mark(wrong);
+    $('removeWrong').hidden = !wrong;
     $('example').textContent = isExample() ? 'Stop example' : 'Play example';
     $('lessonBack').disabled = at === 0;
     $('lessonNext').hidden = isLast;
@@ -109,6 +113,7 @@ export function setUpLesson({ $, score, settings, choose, begin, remember, hidde
 
   function close() {
     earlier = null;
+    mark();
     $('lesson').hidden = $('holdNext').hidden = true;
     $('learn').setAttribute('aria-expanded', 'false');
     $('learn').textContent = 'Learn';
@@ -141,6 +146,7 @@ export function setUpLesson({ $, score, settings, choose, begin, remember, hidde
   }
 
   $('learn').addEventListener('click', open);
+  $('removeWrong').addEventListener('click', () => { if (wrong) score.remove(wrong); $('example').focus(); });
   $('lessonNext').addEventListener('click', next);
   $('lessonBack').addEventListener('click', () => go(at - 1));
   $('example').addEventListener('click', () => { if (isExample()) stopExample(); else playExample(); remember(); });

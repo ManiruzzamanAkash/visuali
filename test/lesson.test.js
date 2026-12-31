@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { makeStroke, makeString } from '../js/ink.js';
-import { bassTip, beatOf, beatTip, finishTip, Hold, LESSON, melodyTip, spaceTip } from '../js/lesson.js';
+import { bassTip, beatOf, beatTip, finishTip, Hold, LESSON, melodyTip, offBeatDot, spaceTip } from '../js/lesson.js';
 import { MOODS } from '../js/music.js';
 import { notesPerBar } from '../js/score.js';
 
@@ -30,9 +30,24 @@ test('beat: enough dots, on different lights, evenly placed', () => {
   assert.match(beatTip(work([])).text, /Tap a dot/);
   assert.match(beatTip(work([dot(0), dot(4)])).text, /another dot/);
   assert.match(beatTip(work([dot(0), dot(16), dot(4)])).text, /same moment/);
-  assert.match(beatTip(work([dot(0), dot(4), dot(7), dot(12)])).text, /between the lights/);
+  assert.match(beatTip(work([dot(0), dot(4), dot(7), dot(12)])).text, /ringed dot lands between/);
   assert.match(beatTip(work([dot(1), dot(5), dot(9)])).text, /some dots low/);
+  assert.equal(beatTip(work([dot(1), dot(5), dot(9)])).wrong, undefined);
   assert.match(beatTip(work([dot(33, 0.9), dot(5, 0.5), dot(9)])).text, /big drum and a lighter/);
+});
+
+test('the tip names the stroke that is wrong, not the newest one', () => {
+  const early = dot(5), dots = [early, dot(16), dot(20, 0.5), dot(24), dot(28, 0.5)];
+  assert.equal(beatTip(work(dots)).wrong, early);
+  assert.ok(beatTip(work(dots.filter((s) => s !== early))).done);
+  const odd = [dot(1), dot(5), dot(8), dot(9)];
+  assert.equal(offBeatDot(odd), odd[2]); // most are off the lights together, so the one on a light is out
+  const draw = [dot(0), dot(3), dot(4), dot(7)];
+  assert.equal(offBeatDot(draw), draw[1]);
+  const bassLine = flat(0.9, 1), strokes = [dot(0), bassLine, flat(0.2), dot(4)];
+  assert.equal(bassTip(work(strokes)).wrong, bassLine);
+  const busy = curve((u) => 0.8 + 0.15 * Math.sin(u * 60), 0, 16);
+  assert.equal(bassTip(work([dot(0), busy, dot(4)])).wrong, busy);
 });
 
 test('bass: low, calm, and starting on the beat', () => {

@@ -10,11 +10,11 @@ const FEW = 6; // notes in a bar that still sound calm
 const ROOMY = 10; // notes in a bar, all lines together
 
 /** before is the drawing as it was when the step began. @typedef {{strokes: Stroke[], before: Stroke[], mood: MoodName, moodPicked: boolean}} Work */
-/** done means the step has been understood. Nobody has to get there to go on. @typedef {{done: boolean, text: string}} Tip */
+/** done means the step has been understood. Nobody has to get there to go on. wrong is the one stroke to take away, if there is one. @typedef {{done: boolean, text: string, wrong?: Stroke}} Tip */
 /** shift moves an example onto the beat of the dots that are there. @typedef {(aspect: number, shift: number) => Stroke[]} Example */
 /** @typedef {{title: string, task: string, example?: Example, exampleMood?: MoodName, tip: (work: Work) => Tip}} Step */
 
-const later = (/** @type {string} */ text) => ({ done: false, text });
+const later = (/** @type {string} */ text, /** @type {Stroke | undefined} */ wrong = undefined) => ({ done: false, text, wrong });
 const good = (/** @type {string} */ text) => ({ done: true, text });
 
 /** @param {Stroke[]} strokes */
@@ -28,13 +28,24 @@ const busyness = (strokes, mood) => Math.round(strokes.reduce((sum, s) => sum + 
 /** @param {number} a @param {number} b */
 const sameBeat = (a, b) => (a - b) % STEPS_PER_BEAT === 0;
 
+/**
+ * The first dot that is out of step with most of the others. In a draw, the ones on the lights are right.
+ * @param {Stroke[]} dots @returns {Stroke | undefined}
+ */
+export function offBeatDot(dots) {
+  const isOdd = (/** @type {Stroke} */ s) => s.startStep % 2 !== 0;
+  const odd = dots.filter(isOdd), even = dots.filter((s) => !isOdd(s));
+  return odd.length > even.length ? even[0] : odd[0] && even.length ? odd[0] : undefined;
+}
+
 /** @param {Work} work @returns {Tip} */
 export function beatTip({ strokes }) {
   const dots = dotsOf(strokes);
   const times = [...new Set(dots.map((s) => s.startStep % 16))];
   if (!dots.length) return later('Tap a dot each time a light comes on. Four is plenty.');
   if (times.length < 3) return later(dots.length > times.length ? 'Some dots land at the same moment. Tap the next one on a different light.' : 'Good start. Add another dot on a different light.');
-  if (times.some((t) => (t - times[0]) % 2)) return later('One dot lands between the lights, so the beat stumbles. Undo it and tap again with a light.');
+  const wrong = offBeatDot(dots);
+  if (wrong) return later('The ringed dot lands between the others, so the beat stumbles. Remove it, then tap again with a light.', wrong);
   const isLow = (/** @type {Stroke} */ s) => s.points[0].y > 0.62;
   if (dots.every(isLow) || !dots.some(isLow)) return good('That is steady. Try some dots low and some higher up: low is the big drum, higher is a lighter one.');
   return good('That is a steady beat, with a big drum and a lighter one answering it.');
@@ -44,9 +55,9 @@ export function beatTip({ strokes }) {
 export function bassTip({ strokes, mood }) {
   const lines = linesOf(strokes), bass = lines.findLast((s) => heightOf(s) > LOW), dots = dotsOf(strokes);
   if (!bass) return later(lines.length ? 'That line is high up. Bass lives in the bottom third.' : 'Draw one slow, nearly flat line near the bottom.');
-  if (notesPerBar(bass, mood) > FEW) return later('This bass plays a lot of notes. A flatter line plays fewer, and sounds stronger.');
+  if (notesPerBar(bass, mood) > FEW) return later('This bass plays a lot of notes. Remove the ringed line and draw a flatter one: fewer notes sound stronger.', bass);
   if (!dots.length) return later('Good bass. Add a few dots, so that it has a beat to land on.');
-  if (!dots.some((dot) => sameBeat(dot.startStep, bass.startStep))) return later('Your bass starts between the beats. Undo it, and begin the line just as a dot flashes.');
+  if (!dots.some((dot) => sameBeat(dot.startStep, bass.startStep))) return later('The ringed line starts between the beats. Remove it, and begin a new one just as a dot flashes.', bass);
   return good('Your bass lands with the beat. That is what makes people nod along.');
 }
 

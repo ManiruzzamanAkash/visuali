@@ -20,6 +20,7 @@ export class Painter {
   /** @type {Note[]} */ #pending = [];
   #canvas;
   #ctx;
+  /** The stroke a tip is about gets a ring where it starts. @type {Stroke | undefined} */ marked;
   #w = 1;
   #h = 1;
   #calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -60,6 +61,7 @@ export class Painter {
     if (lyric) this.#melody(lyric, t);
     this.#paintSparks(t);
     c.globalCompositeOperation = 'source-over';
+    if (this.marked) this.#ring(this.#px(this.marked.points[0]));
     for (const { string } of score.holds.values()) this.#label(string, score);
     for (const hand of hands) this.#hand(hand, score);
   }
@@ -105,6 +107,18 @@ export class Painter {
     if (!note) return;
     this.#light(this.#px(note), 26, INK.string, 0.9);
     this.#light(this.#px(note), 8, '#ffffff', 1);
+  }
+
+  /** @param {Point} at */
+  #ring(at) {
+    const c = this.#ctx;
+    c.strokeStyle = '#ffffff';
+    c.lineWidth = 3;
+    c.setLineDash([7, 6]);
+    c.beginPath();
+    c.arc(at.x, at.y, 32, 0, Math.PI * 2);
+    c.stroke();
+    c.setLineDash([]);
   }
 
   /** @param {Point} a @param {Point} b @param {string} color */

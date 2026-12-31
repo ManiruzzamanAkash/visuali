@@ -28,6 +28,7 @@ header #learn[aria-expanded=true]{color:#7fe6df}
 #lesson button{padding:0 12px;font-size:15px}
 #moods{display:contents}
 #moods [aria-pressed=true]{background:#ffd98a;color:#25121f}
+#removeWrong{background:#ffd98a;color:#25121f}
 #lessonNext,#lessonSave{background:#c93a2f}
 #lights{display:inline-flex;gap:6px}
 #lights i{width:14px;height:14px;border-radius:50%;background:#6b3a55}
@@ -132,6 +133,7 @@ dl{margin:0}dt{font-weight:600}dd{margin:0 0 6px}
   </div>
   <div class="do">
     <span id="moods"></span>
+    <button id="removeWrong" aria-label="Remove it, the ringed one" hidden>Remove it</button>
     <button id="example"></button>
     <button id="lessonBack">Back</button>
     <button id="lessonNext">Next</button>

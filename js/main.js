@@ -141,7 +141,7 @@ lyrics = setUpLyrics({
 });
 
 lesson = setUpLesson({
-  $, score, settings, choose, remember, hidden: Boolean(shared),
+  $, score, settings, choose, remember, hidden: Boolean(shared), mark: (stroke) => { painter.marked = stroke; },
   begin() { startSound(); intro.close(); $('words').close(); lyrics?.stop(); },
 });
 
